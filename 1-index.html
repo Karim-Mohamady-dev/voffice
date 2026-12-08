@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e12">
+<title>مقر الشركة الافتراضي</title>
+<meta name="description" content="مقر شركة افتراضي ثلاثي الأبعاد: فريق، أقسام، مهام وتسليمات في مكان واحد.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">م</div>
+      <div class="brand-text">
+        <h1 id="coName">شركتي</h1>
+        <p id="coField">تطوير ويب ومحتوى رقمي</p>
+      </div>
+    </div>
+    <div class="goals" id="goals" aria-label="أولويات العمل"></div>
+    <div class="top-actions">
+      <div class="seg" role="group" aria-label="طريقة العرض">
+        <button type="button" class="seg-btn" data-act="mode" data-mode="3d">المكتب ٣D</button>
+        <button type="button" class="seg-btn" data-act="mode" data-mode="2d">لوحة ٢D</button>
+      </div>
+      <label class="view-select">
+        <span>الصلاحية</span>
+        <select id="viewMode" aria-label="نوع الصلاحية">
+          <option value="owner">المالك</option>
+          <option value="team">الفريق</option>
+          <option value="client">بوابة العميل</option>
+        </select>
+      </label>
+      <span class="sync-pill" id="syncPill" title="حالة المزامنة"><span class="dot"></span><span class="txt">…</span></span>
+      <button type="button" class="icon-btn" data-act="go" data-route="settings" title="الإعدادات" aria-label="الإعدادات">⚙</button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <nav class="navrail" id="navrail" aria-label="التنقل"></nav>
+
+    <div class="view" id="view">
+      <canvas id="scene" aria-label="مقر الشركة ثلاثي الأبعاد"></canvas>
+      <div class="map" id="map" aria-label="خريطة المقر">
+        <div class="map-room" id="mapRoom"></div>
+        <p class="map-hint">اضغط على قسم أو شخص للانتقال</p>
+      </div>
+      <div class="scene-hint" id="sceneHint">اسحب للدوران · مرّر للتكبير · اضغط على شخص أو قسم</div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <section class="drawer" id="drawer" aria-live="polite"></section>
+    <div class="modal-host" id="modalHost" hidden></div>
+  </div>
+</div>
+<noscript><p style="padding:24px;font-family:sans-serif">هذا التطبيق يحتاج تشغيل JavaScript.</p></noscript>
+<div class="gate" id="gate" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
