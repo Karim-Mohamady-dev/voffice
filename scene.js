@@ -300,41 +300,42 @@ export function createOffice(canvas, opts) {
     pts.push({ x: x1, z: z1 });
     return pts;
   }
-  function meetingSpot(p) {
-    const i = hashIdx(p.id, 6);
-    return { x: MEETING.x + ((i % 3) - 1) * 1.5, z: MEETING.z + (i < 3 ? 1.95 : -1.95) };
+  function meetingSpot(i) {
+    const k = i % 6;
+    return { x: MEETING.x + ((k % 3) - 1) * 1.5, z: MEETING.z + (k < 3 ? 1.95 : -1.95) };
   }
-  function boardSpot(p) {
-    const i = hashIdx(p.id, 4);
-    return { x: (i - 1.5) * 1.6, z: -7.9 };
+  function boardSpot(i) {
+    const k = i % 6;
+    return { x: ((k % 3) - 1) * 1.7, z: -7.9 + (k >= 3 ? 0.75 : 0) };
   }
-  function receptionSpot(p) {
-    const i = hashIdx(p.id, 3);
-    return { x: RECEPTION.x + (i - 1) * 1.2, z: RECEPTION.z + 1.5 };
+  function receptionSpot(i) {
+    const k = i % 6;
+    return { x: RECEPTION.x + ((k % 3) - 1) * 1.15, z: RECEPTION.z + 1.4 + (k >= 3 ? 0.8 : 0) };
   }
   /* where a person has work right now: a task in review takes them to the meeting room,
      work in progress to the task board, and anything due today or late to reception (اليوم). */
-  function spotsFor(p, st, home) {
+  function spotsFor(p, st, home, idx) {
     const spots = [{ x: home.x, z: home.z }];
     if (p.availability === 'away') return spots;
     const mine = st.tasks.filter(t => t.ownerId === p.id && t.status !== 'done');
     const today = localISO();
-    if (mine.some(t => t.status === 'review')) spots.push(meetingSpot(p));
-    if (mine.some(t => t.status === 'progress')) spots.push(boardSpot(p));
-    if (mine.some(t => t.dueDate && t.dueDate <= today)) spots.push(receptionSpot(p));
+    if (mine.some(t => t.status === 'review')) spots.push(meetingSpot(idx));
+    if (mine.some(t => t.status === 'progress')) spots.push(boardSpot(idx));
+    if (mine.some(t => t.dueDate && t.dueDate <= today)) spots.push(receptionSpot(idx));
     return spots;
   }
-  function agentOf(p, x, z) {
+  function agentOf(p, x, z, idx) {
     let a = agentState.get(p.id);
     if (!a) {
-      a = { x, z, yaw: 0, phase: Math.random() * 6.28, mode: 'idle', idleUntil: null, path: [], spot: 0, home: { x, z }, lane: AISLE_Z + (hashIdx(p.id, 5) - 2) * 0.45 };
+      a = { x, z, yaw: 0, phase: Math.random() * 6.28, mode: 'idle', idleUntil: null, path: [], spot: 0, home: { x, z }, lane: AISLE_Z + (hashIdx(p.id, 5) - 2) * 0.5, speed: 1.15 + (idx % 5) * 0.09 };
       agentState.set(p.id, a);
     }
     a.home = { x, z };
+    a.idx = idx;
     return a;
   }
   function startLeg(a, p, nowS) {
-    const spots = spotsFor(p, getState(), a.home);
+    const spots = spotsFor(p, getState(), a.home, a.idx || 0);
     if (spots.length < 2) {
       if (Math.hypot(a.home.x - a.x, a.home.z - a.z) > 0.7) {
         a.path = pathTo(a.x, a.z, a.home.x, a.home.z, a.lane);
@@ -366,7 +367,7 @@ export function createOffice(canvas, opts) {
         const tgt = a.path[0];
         const dx = tgt.x - a.x, dz = tgt.z - a.z;
         const d = Math.hypot(dx, dz) || 1e-6;
-        const step = WALK_SPEED * dt;
+        const step = (a.speed || WALK_SPEED) * dt;
         if (d <= step) {
           a.x = tgt.x; a.z = tgt.z;
           a.path.shift();
@@ -492,7 +493,7 @@ export function createOffice(canvas, opts) {
       const o = offsets[k % offsets.length];
       const px = slot.x + o[0];
       const pz = slot.z + o[1] + (di < 0 ? 1.4 : 0);
-      const a = agentOf(p, px, pz);
+      const a = agentOf(p, px, pz, state.people.indexOf(p));
       const g = buildAvatar(p, state, a.x, a.z);
       g.rotation.y = a.yaw;
       personGroups.push({ g, p });
