@@ -267,6 +267,145 @@ export function createOffice(canvas, opts) {
 
   // ---------- dynamic: zones + people ----------
   let structureSig = '';
+  let personGroups = [];
+
+  // ---------- people movement ----------
+  const WALK_SPEED = 1.35;
+  const AISLE_Z = 1.6;
+  const agentState = new Map();
+
+  const pad2 = n => String(n).padStart(2, '0');
+  function localISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+  function hashIdx(id, n) {
+    let h = 7;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973;
+    return h % n;
+  }
+  function lerpAngle(a, b, t) {
+    let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return a + d * t;
+  }
+  /* route along the middle aisle so people walk through the office, not over the desks */
+  function pathTo(x0, z0, x1, z1, lane) {
+    const lz = lane == null ? AISLE_Z : lane;
+    const pts = [];
+    if (Math.hypot(x1 - x0, z1 - z0) > 3.4) {
+      if (Math.abs(z0 - lz) > 0.6) pts.push({ x: x0, z: lz });
+      if (Math.abs(z1 - lz) > 0.6) pts.push({ x: x1, z: lz });
+    }
+    pts.push({ x: x1, z: z1 });
+    return pts;
+  }
+  function meetingSpot(p) {
+    const i = hashIdx(p.id, 6);
+    return { x: MEETING.x + ((i % 3) - 1) * 1.5, z: MEETING.z + (i < 3 ? 1.95 : -1.95) };
+  }
+  function boardSpot(p) {
+    const i = hashIdx(p.id, 4);
+    return { x: (i - 1.5) * 1.6, z: -7.9 };
+  }
+  function receptionSpot(p) {
+    const i = hashIdx(p.id, 3);
+    return { x: RECEPTION.x + (i - 1) * 1.2, z: RECEPTION.z + 1.5 };
+  }
+  /* where a person has work right now: a task in review takes them to the meeting room,
+     work in progress to the task board, and anything due today or late to reception (اليوم). */
+  function spotsFor(p, st, home) {
+    const spots = [{ x: home.x, z: home.z }];
+    if (p.availability === 'away') return spots;
+    const mine = st.tasks.filter(t => t.ownerId === p.id && t.status !== 'done');
+    const today = localISO();
+    if (mine.some(t => t.status === 'review')) spots.push(meetingSpot(p));
+    if (mine.some(t => t.status === 'progress')) spots.push(boardSpot(p));
+    if (mine.some(t => t.dueDate && t.dueDate <= today)) spots.push(receptionSpot(p));
+    return spots;
+  }
+  function agentOf(p, x, z) {
+    let a = agentState.get(p.id);
+    if (!a) {
+      a = { x, z, yaw: 0, phase: Math.random() * 6.28, mode: 'idle', idleUntil: null, path: [], spot: 0, home: { x, z }, lane: AISLE_Z + (hashIdx(p.id, 5) - 2) * 0.45 };
+      agentState.set(p.id, a);
+    }
+    a.home = { x, z };
+    return a;
+  }
+  function startLeg(a, p, nowS) {
+    const spots = spotsFor(p, getState(), a.home);
+    if (spots.length < 2) {
+      if (Math.hypot(a.home.x - a.x, a.home.z - a.z) > 0.7) {
+        a.path = pathTo(a.x, a.z, a.home.x, a.home.z, a.lane);
+        a.mode = 'walk';
+        return;
+      }
+      a.idleUntil = nowS + 7 + Math.random() * 6;
+      return;
+    }
+    for (let i = 0; i < spots.length; i++) {
+      a.spot = (a.spot + 1) % spots.length;
+      const tgt = spots[a.spot];
+      if (Math.hypot(tgt.x - a.x, tgt.z - a.z) > 0.7) {
+        a.path = pathTo(a.x, a.z, tgt.x, tgt.z, a.lane);
+        a.mode = 'walk';
+        return;
+      }
+    }
+    a.idleUntil = nowS + 7 + Math.random() * 6;
+  }
+  function updateAgents(dt, nowS) {
+    for (const entry of personGroups) {
+      const g = entry.g, p = entry.p;
+      const a = agentState.get(p.id);
+      const L = g.userData.limbs;
+      if (!a || !L) continue;
+      if (a.idleUntil == null) a.idleUntil = nowS + 2 + Math.random() * 7;
+      if (a.mode === 'walk' && a.path.length) {
+        const tgt = a.path[0];
+        const dx = tgt.x - a.x, dz = tgt.z - a.z;
+        const d = Math.hypot(dx, dz) || 1e-6;
+        const step = WALK_SPEED * dt;
+        if (d <= step) {
+          a.x = tgt.x; a.z = tgt.z;
+          a.path.shift();
+          if (!a.path.length) { a.mode = 'idle'; a.idleUntil = nowS + 5 + Math.random() * 6; }
+        } else {
+          a.x += (dx / d) * step;
+          a.z += (dz / d) * step;
+          a.yaw = lerpAngle(a.yaw, Math.atan2(dx, dz), Math.min(1, dt * 7));
+        }
+        a.phase += step * 5.6;
+        const s = Math.sin(a.phase), c = Math.cos(a.phase);
+        L.legL.rotation.x = s * 0.62;
+        L.legR.rotation.x = -s * 0.62;
+        L.armL.rotation.x = -s * 0.52;
+        L.armR.rotation.x = s * 0.52;
+        L.armL.rotation.z = 0.05;
+        L.armR.rotation.z = -0.05;
+        L.upper.rotation.x = 0.05;
+        L.upper.rotation.z = s * 0.045;
+        g.position.y = Math.abs(c) * 0.05;
+      } else {
+        if (a.mode === 'walk') { a.mode = 'idle'; a.idleUntil = nowS + 5; }
+        const br = Math.sin(nowS * 1.7 + (g.userData.phase || 0));
+        L.legL.rotation.x = 0;
+        L.legR.rotation.x = 0;
+        L.armL.rotation.x = br * 0.05;
+        L.armR.rotation.x = -br * 0.05;
+        L.armL.rotation.z = 0.05;
+        L.armR.rotation.z = -0.05;
+        L.upper.rotation.x = 0.02 + br * 0.012;
+        L.upper.rotation.z = 0;
+        g.position.y = br * 0.014;
+        if (nowS >= a.idleUntil) startLeg(a, p, nowS);
+      }
+      g.position.x = a.x;
+      g.position.z = a.z;
+      g.rotation.y = a.yaw;
+    }
+  }
 
   function disposeGroup(g) {
     g.traverse(o => {
@@ -283,6 +422,7 @@ export function createOffice(canvas, opts) {
 
   function buildStructure(state) {
     disposeGroup(dynamicGroup);
+    personGroups = [];
     for (let i = pickables.length - 1; i >= 0; i--) {
       if (pickables[i].userData.dynamic) pickables.splice(i, 1);
     }
@@ -352,7 +492,11 @@ export function createOffice(canvas, opts) {
       const o = offsets[k % offsets.length];
       const px = slot.x + o[0];
       const pz = slot.z + o[1] + (di < 0 ? 1.4 : 0);
-      dynamicGroup.add(buildAvatar(p, state, px, pz));
+      const a = agentOf(p, px, pz);
+      const g = buildAvatar(p, state, a.x, a.z);
+      g.rotation.y = a.yaw;
+      personGroups.push({ g, p });
+      dynamicGroup.add(g);
     });
 
     structureSig = sig(state);
@@ -372,26 +516,64 @@ export function createOffice(canvas, opts) {
     g.scale.setScalar(1.18);
     const dept = state.departments.find(d => d.id === p.deptId);
     const bodyColor = dept ? dept.color : '#6f7fa8';
+    // legs, pivoting at the hip so they swing like a stride
+    const legMat = new THREE.MeshStandardMaterial({ color: '#39424e', roughness: 0.85 });
+    const legGeo = new THREE.BoxGeometry(0.15, 0.54, 0.17);
+    const legL = new THREE.Group();
+    legL.position.set(-0.135, 0.58, 0);
+    const legLMesh = new THREE.Mesh(legGeo, legMat);
+    legLMesh.position.y = -0.27;
+    legL.add(legLMesh);
+    const legR = new THREE.Group();
+    legR.position.set(0.135, 0.58, 0);
+    const legRMesh = new THREE.Mesh(legGeo, legMat);
+    legRMesh.position.y = -0.27;
+    legR.add(legRMesh);
+    g.add(legL, legR);
+
+    // upper body on its own pivot at the hips, so it can lean and sway while walking
+    const upper = new THREE.Group();
+    upper.position.y = 0.58;
+    g.add(upper);
+
     const body = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.28, 0.62, 6, 12),
       new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.72, emissive: new THREE.Color(bodyColor).multiplyScalar(0.12) })
     );
-    body.position.y = 0.82;
-    g.add(body);
+    body.position.y = 0.44;
+    upper.add(body);
     const head = new THREE.Mesh(
       new THREE.SphereGeometry(0.235, 18, 14),
       new THREE.MeshStandardMaterial({ color: '#d9c6ab', roughness: 0.85 })
     );
-    head.position.y = 1.46;
-    g.add(head);
+    head.position.y = 1.12;
+    upper.add(head);
+
+    // arms, pivoting at the shoulder
+    const armMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(bodyColor).multiplyScalar(0.78), roughness: 0.8
+    });
+    const armGeo = new THREE.BoxGeometry(0.11, 0.48, 0.13);
+    const armL = new THREE.Group();
+    armL.position.set(-0.33, 0.72, 0);
+    const armLMesh = new THREE.Mesh(armGeo, armMat);
+    armLMesh.position.y = -0.24;
+    armL.add(armLMesh);
+    const armR = new THREE.Group();
+    armR.position.set(0.33, 0.72, 0);
+    const armRMesh = new THREE.Mesh(armGeo, armMat);
+    armRMesh.position.y = -0.24;
+    armR.add(armRMesh);
+    upper.add(armL, armR);
+
     if (p.isOwner) {
       const crown = new THREE.Mesh(
         new THREE.TorusGeometry(0.19, 0.035, 8, 20),
         new THREE.MeshStandardMaterial({ color: '#c9a87c', emissive: '#3a2f1c', roughness: 0.5 })
       );
       crown.rotation.x = Math.PI / 2;
-      crown.position.y = 1.66;
-      g.add(crown);
+      crown.position.y = 1.36;
+      upper.add(crown);
     }
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.34, 0.44, 24),
@@ -401,14 +583,14 @@ export function createOffice(canvas, opts) {
     ring.position.y = 0.03;
     g.add(ring);
     const lbl = makeLabel(p.name, { w: 2.3, h: 0.58, size: 48 });
-    lbl.position.y = 1.98;
+    lbl.position.y = 2.42;
     g.add(lbl);
 
     const hit = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.52, 0.52, 2.1, 10),
+      new THREE.CylinderGeometry(0.56, 0.56, 2.5, 10),
       new THREE.MeshBasicMaterial({ visible: false })
     );
-    hit.position.y = 1.0;
+    hit.position.y = 1.2;
     hit.userData.pick = { kind: 'person', id: p.id };
     hit.userData.dynamic = true;
     g.add(hit);
@@ -417,6 +599,7 @@ export function createOffice(canvas, opts) {
     g.userData.body = body;
     g.userData.baseY = 0;
     g.userData.phase = Math.random() * Math.PI * 2;
+    g.userData.limbs = { legL, legR, armL, armR, upper, body, head };
     return g;
   }
 
@@ -523,12 +706,7 @@ export function createOffice(canvas, opts) {
     cam.dist += (goal.dist - cam.dist) * Math.min(1, dt * 6);
     cam.target.lerp(goal.target, Math.min(1, dt * 6));
     applyCamera();
-    dynamicGroup.children.forEach((c) => {
-      if (c.userData.personId) {
-        c.userData.phase += dt * 1.2;
-        c.position.y = Math.sin(c.userData.phase) * 0.02;
-      }
-    });
+    updateAgents(dt, t / 1000);
     renderer.render(scene, camera);
   }
   rafId = requestAnimationFrame(loop);
