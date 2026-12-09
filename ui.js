@@ -105,7 +105,7 @@ export function viewToday(state) {
       <span class="chip gray">${waiting.length} بانتظارك</span>
       <span class="chip done">${doneWeek} مكتمل</span>
     </div>
-    ${state.settings.seenIntro ? '' : `<div class="note"><b>طلبات مقترحة:</b> دي طلبات مبنية على شغلك الحالي (Payhip، Gumroad، القنوات، صفحة الكورس، صفقة ودوبيزل، تقديمات إسلام)، والأشخاص أدوار مش أسماء. كل حاجة قابلة للتعديل أو الحذف من الإعدادات.</div>`}
+    ${state.settings.seenIntro ? '' : `<div class="note"><b>طلبات مقترحة:</b> دي بيانات وهمية للتوضيح بس، والأشخاص أدوار مش أسماء. شغلك الحقيقي بيتحمّل من الإعدادات ← استيراد نسخة، وبيفضل في حسابك. كل حاجة قابلة للتعديل أو الحذف من الإعدادات.</div>`}
     <div class="sec">
       ${group('متأخر', overdue, 'لا متأخرات.')}
       ${group('مستحق اليوم', dueToday, 'لا شيء مستحق اليوم.')}
