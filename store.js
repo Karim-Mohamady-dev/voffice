@@ -37,6 +37,7 @@ export const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '
 
 export function seed() {
   const now = nowISO();
+  const T = t => Object.assign({ id: uid('t'), nextOwnerId: null, handoffs: [], demo: true }, t);
   const depts = [
     { id: 'd-adm', name: 'إدارة', color: PALETTE[0], focus: 'القرارات والأولويات ومراجعة التسليم' },
     { id: 'd-ops', name: 'تشغيل', color: PALETTE[1], focus: 'الجدولة والنشر ومتابعة التنفيذ' },
