@@ -80,36 +80,6 @@ function showGate() {
   });
 }
 
-/* ---------- first account rule ----------
-   Only the earliest account in the project gets the starter orders that are seeded from
-   the public source. Any later account starts with an empty office: the department and
-   role structure stays, but no projects, no tasks and no leads. The server tells us the
-   account's rank; anything unexpected counts as the first account, so a failure here can
-   never leave the owner looking at an empty office. */
-async function accountRank() {
-  try {
-    const res = await fetch(cfg.url.replace(/\/$/, '') + '/rest/v1/rpc/office_account_rank', {
-      method: 'POST',
-      headers: { apikey: cfg.anonKey, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
-      body: '{}'
-    });
-    if (!res.ok) return 1;
-    const n = await res.json();
-    return typeof n === 'number' ? n : 1;
-  } catch (e) {
-    return 1;
-  }
-}
-
-function emptyOfficeDoc(doc) {
-  return Object.assign({}, doc, {
-    projects: [],
-    tasks: [],
-    leads: [],
-    log: [{ at: new Date().toISOString(), text: 'المكتب فاضي وجاهز للشغل. ضيف أول مشروع أو قسم من الإعدادات.' }]
-  });
-}
-
 /* ---------- sync ---------- */
 export async function initSync(opts) {
   cfg = opts.cfg; getState = opts.getState; setState = opts.setState;
@@ -130,11 +100,7 @@ export async function initSync(opts) {
       applyDoc(base);
       setStatus('متزامن', 'ok');
     } else {
-      let doc = docOf(getState());
-      if ((await accountRank()) > 1) {
-        doc = emptyOfficeDoc(doc);
-        applyDoc(doc);
-      }
+      const doc = docOf(getState());
       const created = await C.insertRow(cfg, session, doc);
       if (created) { rev = created.rev || 1; base = created.data || doc; }
       setStatus('متزامن', 'ok');
