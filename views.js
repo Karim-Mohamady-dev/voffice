@@ -193,7 +193,7 @@ export function viewSettings(state) {
         ? `<div class="kv"><span class="k">مسجّل الدخول</span><span>${esc(acct)}</span></div>
            <div class="note">البيانات محفوظة في السحابة وتظهر على أي جهاز تسجّل فيه بنفس الحساب. النسخة المحلية تبقى للتخزين المؤقت.</div>
            <div class="btn-row"><button type="button" class="btn sm" data-act="signout">تسجيل الخروج</button></div>`
-        : `<div class="note">${cloudOn() ? 'تعمل الآن بنسخة هذا الجهاز فقط. أعد تحميل الصفحة للدخول بالحساب.' : 'نسخة هذا الجهاز فقط — لا يوجد اتصال بخادم.'}</div>`}
+        : `<div class="note">${cloudOn() ? 'تعمل الآن بنسخة هذا الجهاز فقط. اضغط على حالة المزامنة بالأعلى (أو هنا) للدخول بالحساب.' : 'نسخة هذا الجهاز فقط — لا يوجد اتصال بخادم.'}</div>`}
     </div>
     <div class="sec">
       <div class="sec-title">الشركة</div>
