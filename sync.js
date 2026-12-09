@@ -88,8 +88,7 @@ export async function initSync(opts) {
 
   setStatus('جارٍ الاتصال…', 'wait');
   let s = await C.validSession(cfg);
-  if (!s) s = await showGate();
-  if (!s) { setStatus('نسخة هذا الجهاز', 'local'); return { mode: 'local' }; }
+  if (!s) { setStatus('نسخة هذا الجهاز — اضغط للدخول', 'local'); return { mode: 'local', needsSignIn: true }; }
   session = s;
 
   try {
@@ -188,3 +187,11 @@ export async function signOutNow() {
 }
 
 export function isSignedOut() { return signedOut; }
+
+/* الطلب من المستخدم صراحةً فقط: يفتح نافذة الدخول من زر حالة المزامنة. */
+export async function openSignIn() {
+  if (!cloudOn()) return false;
+  const s = await showGate();
+  if (s) location.reload();
+  return !!s;
+}
