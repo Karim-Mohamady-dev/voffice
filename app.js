@@ -567,6 +567,12 @@ window.addEventListener('hashchange', () => {
 refresh();
 focusRoute();
 if (!storageAvailable()) toast('التخزين غير متاح: التغييرات لن تُحفظ');
+const pillEl = document.getElementById('syncPill');
+if (pillEl) {
+  pillEl.style.cursor = 'pointer';
+  pillEl.title = 'اضغط للدخول بالحساب';
+  pillEl.addEventListener('click', () => { SYNC.openSignIn(); });
+}
 SYNC.initSync({
   cfg: CLOUD,
   getState: () => state,
