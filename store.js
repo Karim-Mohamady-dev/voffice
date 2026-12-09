@@ -1,6 +1,6 @@
 /* state, seed data, persistence */
 export const KEY = 'voffice.v1';
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 
 export const STATUSES = [
   { id: 'todo', label: 'قيد الانتظار', color: '#5b6675' },
@@ -20,8 +20,8 @@ export const INTEGRATIONS = [
   { name: 'Gmail', note: 'رسائل العملاء والتقديمات' },
   { name: 'WhatsApp Business', note: 'استفسارات العملاء' },
   { name: 'YouTube Studio', note: 'حالة الرفع والمشاهدات' },
-  { name: 'Payhip', note: 'المنتجات الرقمية والطلبات' },
-  { name: 'Gumroad', note: 'الباكدجات والمدفوعات' },
+  { name: 'متجر منتجات رقمية', note: 'المنتجات الرقمية والطلبات' },
+  { name: 'منصة بيع رقمية', note: 'الباكدجات والمدفوعات' },
   { name: 'GitHub', note: 'المشاريع والنشر' },
   { name: 'Notion', note: 'ملاحظات ومستندات' },
   { name: 'Slack', note: 'قناة الفريق' }
@@ -65,52 +65,25 @@ export function seed() {
       lastUpdate: { text: 'أغلق ثلاث تذاكر دعم.', at: now } }
   ];
   const projects = [
-    { id: 'pr-kids', name: 'قناة حكايات نونو', kind: 'يوتيوب' },
-    { id: 'pr-course', name: 'قناة كورس في السريع', kind: 'يوتيوب' },
-    { id: 'pr-money', name: 'قناة قصص فلوس', kind: 'يوتيوب' },
-    { id: 'pr-dmagh', name: 'قناة دماغ', kind: 'يوتيوب' },
-    { id: 'pr-digital', name: 'متجر المنتجات الرقمية', kind: 'منتجات' },
-    { id: 'pr-sell', name: 'بيع صفقة ودوبيزل', kind: 'مبيعات' },
-    { id: 'pr-web', name: 'بناء مواقع ومتاجر للعملاء', kind: 'خدمات' },
-    { id: 'pr-jobs', name: 'حملة التقديم على وظايف إسلام', kind: 'تشغيل' }
+    { id: 'pr-a', name: 'مشروع تجريبي أ', kind: 'نموذج' },
+    { id: 'pr-b', name: 'مشروع تجريبي ب', kind: 'نموذج' },
+    { id: 'pr-web', name: 'مشروع تجريبي ج', kind: 'نموذج' }
   ];
-  const T = (o) => Object.assign({ id: uid('t'), dueDate: '', output: '', nextOwnerId: null, handoffs: [], demo: true }, o);
-  /* طلبات مبنية على الشغل الحقيقي الجاري: Payhip، Gumroad، القنوات الأربع، صفحة الكورس،
-     صفقة ودوبيزل، وحملة تقديمات إسلام. كل واحدة قابلة للتعديل أو الحذف. */
+  /* بيانات وهمية فقط. الملف ده منشور علنًا، فمفيش أي اسم مشروع أو عميل أو رقم حقيقي فيه.
+     الشغل الحقيقي بيتحمّل باستيراد نسخة من الإعدادات ويفضل في حساب صاحبه. */
   const tasks = [
-    T({ title: 'رفع دفعة منتجات رقمية جديدة على Payhip', projectId: 'pr-digital', ownerId: 'p-prod', dueDate: todayISO(), status: 'progress',
-      output: 'ملف المنتج + الغلاف + وصف عربي لكل منتج، وتأكيد ظهوره في المتجر' }),
-    T({ title: 'تجهيز حزمة كتب التلوين على Gumroad', projectId: 'pr-digital', ownerId: 'p-ops', dueDate: shift(2), status: 'todo',
-      output: 'صفحة حزمة 5 كتب بسعر 4.99$ للكتاب + وصف عربي؛ النشر مستني بيانات الدفع من المالك' }),
-    T({ title: 'توصيل بوابة دفع للمتجر (PayTabs مصر أو Gumroad)', projectId: 'pr-digital', ownerId: 'owner', dueDate: shift(3), status: 'todo',
-      output: 'قرار بالطريقة + الخطوات المطلوبة منك بالاسم، لأن مفيش منتج بيقبل دفع لحد الآن', nextOwnerId: 'owner' }),
-    T({ title: 'تجهيز حلقة أرنوب الجديدة (المشاركة) للرفع', projectId: 'pr-kids', ownerId: 'p-prod', dueDate: todayISO(), status: 'todo',
-      output: 'صوت الطفل + مونتاج 1080p + وصف عربي. الصوت مستني رصيد Fish، ولو مش متاح نمشي بصوت Edge مؤقت' }),
-    T({ title: 'قص شورت من حلقة أرنوب والوعد', projectId: 'pr-kids', ownerId: 'p-prod', dueDate: shift(1), status: 'todo',
-      output: 'شورت 45 ثانية + عنوان فيه عبارة البحث + 3 هاشتاجات' }),
-    T({ title: 'فتح حساب قناة حكايات نونو لتطبيق البلاي ليست', projectId: 'pr-kids', ownerId: 'owner', dueDate: shift(1), status: 'todo',
-      output: 'دخول على حساب القناة (eslammohamady.dev) عشان 5 بلاي ليست جاهزة تتنشر', nextOwnerId: 'owner' }),
-    T({ title: 'رفع حلقة Evergrande (ep14) على قصص فلوس', projectId: 'pr-money', ownerId: 'p-prod', dueDate: todayISO(), status: 'todo',
-      output: 'فيديو 1080p + وصف عربي + ثامبنيل' }),
-    T({ title: 'نشر حلقة قصص فلوس ep13', projectId: 'pr-money', ownerId: 'p-prod', dueDate: todayISO(), status: 'done',
-      output: 'فيديو منشور + وصف',
-      handoffs: [{ at: now, fromId: 'p-prod', toId: 'p-ops', delivered: 'الحلقة منشورة على القناة', nextStep: 'متابعة المشاهدات وأول تعليقات' }] }),
-    T({ title: 'تجهيز درس اليوم كريل على صفحة كورس في السريع', projectId: 'pr-course', ownerId: 'p-prod', dueDate: todayISO(), status: 'todo',
-      output: 'ريل 60 ثانية + كابشن + هاشتاجات (درس واحد كل يوم)' }),
-    T({ title: 'رفع دفعة الهوكس الجديدة لقناة كورس في السريع', projectId: 'pr-course', ownerId: 'p-ops', dueDate: todayISO(), status: 'progress',
-      output: '8 فيديوهات مرفوعة + البلاي ليست بالترتيب (24 من 98 خلصوا)' }),
-    T({ title: 'تجهيز شورت من حلقة دماغ', projectId: 'pr-dmagh', ownerId: 'p-prod', dueDate: shift(1), status: 'todo',
-      output: 'شورت 30–45 ثانية + ترجمة' }),
-    T({ title: 'منشور منتج صفقة اليوم على ماركت بليس', projectId: 'pr-sell', ownerId: 'p-sales', dueDate: todayISO(), status: 'todo',
-      output: 'منشور بصور وسعر ووصف + متابعة الرسائل' }),
-    T({ title: 'إصلاح صور إعلانات دوبيزل وتحديثها', projectId: 'pr-sell', ownerId: 'p-sales', dueDate: todayISO(), status: 'todo',
-      output: '5 إعلانات بصور ظاهرة + قراءة المشاهدات والمحادثات' }),
-    T({ title: 'الرد على رسائل المشترين (دوبيزل وماركت بليس)', projectId: 'pr-sell', ownerId: 'p-care', dueDate: todayISO(), status: 'todo',
-      output: 'ردود مرسلة + ملخص الفرص اللي اتكلمنا فيها' }),
-    T({ title: 'إضافة دفعة تقديمات جديدة لحملة إسلام', projectId: 'pr-jobs', ownerId: 'p-ops', dueDate: todayISO(), status: 'progress',
-      output: 'عدد التقديمات الجديدة + روابطها + تحديث السجل (110 مؤكد، صفر ردود بشرية)' }),
-    T({ title: 'تجميع بيانات إسلام الناقصة لإكمال التقديمات', projectId: 'pr-jobs', ownerId: 'owner', dueDate: shift(-1), status: 'todo',
-      output: 'الراتب الحالي، تاريخ الميلاد، الاسم الأوسط، والانتقال (المنصورة / العاشر) — 3 شركات متوقفة على ده', nextOwnerId: 'owner' })
+    T({ title: 'مهمة تجريبية: تجهيز ملف التسليم', projectId: 'pr-a', ownerId: 'p-prod', dueDate: todayISO(), status: 'progress',
+      output: 'ملف نهائي + ملاحظات قصيرة' }),
+    T({ title: 'مهمة تجريبية: مراجعة المسودة', projectId: 'pr-a', ownerId: 'p-adm', dueDate: shift(1), status: 'review',
+      output: 'ملاحظات مراجعة مكتوبة' }),
+    T({ title: 'مهمة تجريبية: تحديث جدول النشر', projectId: 'pr-b', ownerId: 'p-ops', dueDate: shift(2), status: 'todo',
+      output: 'جدول محدث للشهر' }),
+    T({ title: 'مهمة تجريبية: الرد على استفسار', projectId: 'pr-b', ownerId: 'p-care', dueDate: todayISO(), status: 'todo',
+      output: 'رد مرسل + ملخص' }),
+    T({ title: 'مهمة تجريبية: تجهيز عرض سعر', projectId: 'pr-b', ownerId: 'p-sales', dueDate: shift(3), status: 'todo',
+      output: 'عرض سعر PDF' }),
+    T({ title: 'مهمة تجريبية: تأكيد استلام التسليم', projectId: 'pr-web', ownerId: 'owner', dueDate: shift(-1), status: 'todo',
+      output: 'تأكيد مكتوب من العميل' })
   ];
   /* مفيش عملاء محتملين حقيقيين مسجلين، فالسجل بيفضل فاضي لحد ما تضيفهم بنفسك. */
   const leads = [];
@@ -123,7 +96,7 @@ export function seed() {
     projects,
     tasks,
     leads,
-    log: [{ at: now, text: 'المقر اتعمل بطلبات مبنية على شغلك الحالي. كل حاجة قابلة للتعديل والحذف.' }]
+    log: [{ at: now, text: 'دي نسخة تجريبية بمشاريع ومهام وهمية. شغلك الحقيقي بيتحمّل من الإعدادات ← استيراد نسخة.' }]
   };
 }
 
